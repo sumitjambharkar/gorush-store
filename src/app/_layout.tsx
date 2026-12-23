@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Alert } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -14,11 +15,32 @@ import {
 } from "@expo-google-fonts/plus-jakarta-sans";
 import { ThemeProvider, useTheme } from "@/theme";
 import { useAuthStore } from "@/store";
+import { setSessionExpiredHandler } from "@/api/client";
+import { resetTo } from "@/utils/nav";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Several requests can fail together with the same expired token: sign out once.
+let signingOut = false;
+
+async function handleSessionExpired() {
+  if (signingOut) return;
+  signingOut = true;
+  try {
+    await useAuthStore.getState().signOut();
+  } catch {
+    // still send them to Login below
+  } finally {
+    signingOut = false;
+  }
+  resetTo("/(auth)/login");
+  Alert.alert("Session expired", "Please log in again to continue.");
+}
+
 function RootStack() {
   const { colors, scheme } = useTheme();
+
+  useEffect(() => setSessionExpiredHandler(handleSessionExpired), []);
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />

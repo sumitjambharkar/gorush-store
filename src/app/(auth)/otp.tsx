@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { View, Text, Pressable } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useTheme } from "@/theme";
 import { ScreenContainer, Button, OtpInput, Banner, KeyboardScroll } from "@/components/ui";
 import { authApi, ApiError } from "@/api";
 import { OTP_LENGTH, RESEND_SECONDS, formatCountdown, retryAfterSeconds } from "@/utils/otp";
 import { useAuthStore } from "@/store";
+import { resetTo } from "@/utils/nav";
 
 export default function Otp() {
   const { colors, type, spacing } = useTheme();
@@ -34,7 +35,7 @@ export default function Otp() {
     try {
       const merchant = await authApi.verifyOtp(params.mobile, code);
       setMerchant(merchant);
-      router.replace(merchant.isSetupComplete ? "/(tabs)" : "/setup");
+      resetTo(merchant.isSetupComplete ? "/(tabs)" : "/setup");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Verification failed");
     } finally {

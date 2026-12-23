@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { goBack } from "@/utils/nav";
+import { goBack, resetTo } from "@/utils/nav";
 import * as Location from "expo-location";
 import { ensurePermission } from "@/utils/permissions";
 import { useTheme } from "@/theme";
@@ -110,7 +110,7 @@ export default function StoreSetup() {
       });
       setMerchant(res.data);
       if (editing) goBack();
-      else router.replace("/(tabs)");
+      else resetTo("/(tabs)");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't save your store");
     } finally {

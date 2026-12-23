@@ -42,6 +42,17 @@ export class ApiError extends Error {
   }
 }
 
+// Called when the server rejects the saved token (expired, or signed with a
+// different secret). The root layout sets it to sign out and open Login.
+let sessionExpiredHandler: (() => void) | null = null;
+
+export function setSessionExpiredHandler(handler: () => void): () => void {
+  sessionExpiredHandler = handler;
+  return () => {
+    if (sessionExpiredHandler === handler) sessionExpiredHandler = null;
+  };
+}
+
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
@@ -53,9 +64,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
 
+  let sentToken: string | null = null;
   if (auth) {
-    const token = await getToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
+    sentToken = await getToken();
+    if (sentToken) headers.Authorization = `Bearer ${sentToken}`;
   }
 
   let response: Response;
@@ -70,6 +82,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const json = await response.json().catch(() => ({}));
+
+  // The API answers 401 only when it rejects the token. Skip it if the user
+  // has logged in again since this request went out (the token changed).
+  if (response.status === 401 && sentToken && (await getToken()) === sentToken) {
+    sessionExpiredHandler?.();
+  }
 
   if (!response.ok || json.success === false) {
     throw new ApiError(json.message || "Something went wrong", response.status, json.code, json);

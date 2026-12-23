@@ -9,3 +9,13 @@ export function goBack(fallback: Href = "/(tabs)") {
   if (router.canGoBack()) router.back();
   else router.replace(fallback);
 }
+
+/**
+ * Clear the whole stack and make `href` the only screen. For one-way steps
+ * such as a verified login OTP: router.replace() only swaps the top screen, so
+ * Login would otherwise stay underneath and Back would return to it.
+ */
+export function resetTo(href: Href) {
+  if (router.canDismiss()) router.dismissAll();
+  router.replace(href);
+}
